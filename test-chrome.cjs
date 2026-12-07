@@ -1,0 +1,1 @@
+const p = require("puppeteer-core"); p.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true }).then(async b => { console.log("CHROME U HAP ME SUKSES"); await b.close(); }).catch(e => console.error("GABIM:", e.message));

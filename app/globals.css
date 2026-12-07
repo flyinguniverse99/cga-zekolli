@@ -1,0 +1,135 @@
+@import url('https://fonts.googleapis.com/css2?family=Oxanium:wght@200..800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* GLOBAL CSS FILE - Contains global styles that shouldn't be reset */
+
+html {
+  --scrollbar-gutter: 0px;
+
+  &.lenis-stopped {
+    --scrollbar-gutter: var(--scrollbar-width);
+  }
+}
+
+* {
+  scrollbar-width: thin;
+}
+
+body {
+  min-height: 100vh;
+  overscroll-behavior: none;
+  background-color: var(--color-primary);
+  color: var(--color-secondary);
+  display: flex;
+  flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Selection styling */
+*::selection {
+  background-color: #007bff; /* A standard blue selection color */
+  color: #ffffff; /* White text for contrast */
+}
+
+
+/* SVG icon colors */
+svg.icon {
+  path[fill],
+  rect[fill],
+  circle[fill] {
+    fill: currentColor;
+  }
+  path[stroke],
+  rect[stroke],
+  circle[stroke] {
+    stroke: currentColor;
+  }
+}
+
+/* Hover states */
+.link {
+  @media (--hover) {
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+/* Focus states */
+*:focus-visible {
+  outline: 2px solid var(--color-contrast);
+}
+
+canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.fold {
+  &:not(.isDisabled) {
+    position: relative;
+
+    &.isOverlay {
+      .overlay {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background-color: var(--theme-primary);
+        opacity: var(--progress, 0);
+      }
+    }
+
+    .sticky {
+      min-height: 100svh;
+      position: sticky;
+    }
+
+    &.isParallax {
+      &.isBottom {
+        .sticky {
+          transform: translate3d(0, calc(-5svh * var(--progress, 0)), 0);
+        }
+      }
+
+      &.isTop {
+        .sticky {
+          transform: translate3d(0, calc(5svh * var(--progress, 0)), 0);
+        }
+      }
+    }
+
+    &.isBottom {
+      margin-bottom: -100svh;
+
+      &::before {
+        content: "";
+        display: block;
+        min-height: 100svh;
+        visibility: hidden;
+      }
+
+      .sticky {
+        bottom: 0;
+      }
+    }
+
+    &.isTop {
+      margin-top: -100svh;
+
+      &::after {
+        content: "";
+        display: block;
+        min-height: 100svh;
+        visibility: hidden;
+      }
+
+      .sticky {
+        top: 0;
+      }
+    }
+  }
+}
