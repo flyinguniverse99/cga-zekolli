@@ -220,8 +220,8 @@ export function useQueueWithProfiles(
   );
 
   const bulkAddToQueue = useCallback(
-    async (reviews: any[], reporterEmail: string, profileId?: string, price?: number) => {
-      if (!db) return;
+    async (reviews: any[], reporterEmail: string, profileId?: string, price?: number): Promise<string[]> => {
+      if (!db) return [];
       const newItems: QueueItem[] = reviews.map((review) => ({
         id: uuidv4(),
         reviewLink: review.reviewUrl,
@@ -238,6 +238,7 @@ export function useQueueWithProfiles(
       setAllQueueItems((prev) => [...newItems, ...prev].sort((a,b) => new Date(b.addedAt).getTime() - new Date(a.addedAt).getTime()));
       let successCount = 0;
       let errorCount = 0;
+      const successfulReviewLinks: string[] = [];
       await Promise.allSettled(
         newItems.map(async (item) => {
           try {
@@ -252,6 +253,7 @@ export function useQueueWithProfiles(
               item.notes,
               item.hasOwnerResponse
             );
+            successfulReviewLinks.push(item.reviewLink);
             setAllQueueItems((prev) =>
               prev.map((i) => (i.id === item.id ? { ...i, id, status: 'added' } : i))
             );
@@ -276,6 +278,7 @@ export function useQueueWithProfiles(
           variant: "destructive",
         });
       }
+      return successfulReviewLinks;
     },
     [db]
   );

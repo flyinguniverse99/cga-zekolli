@@ -73,6 +73,7 @@ export const RequestRow = memo(
   const [isEditing, setIsEditing] = useState(false)
   const [editLink, setEditLink] = useState(request.reviewLink)
   const isReporter = userRole === 'reporter';
+  const canEditTrackingId = userRole === "admin";
 
     const handleSaveTrackingId = () => {
       onUpdateTrackingId(request.id, trackingId)
@@ -167,7 +168,7 @@ export const RequestRow = memo(
              </div>
            )}
         </TableCell>
-        {!isReporter && (
+        {canEditTrackingId && (
           <TableCell>
             <div className="flex items-center gap-2">
               <Input

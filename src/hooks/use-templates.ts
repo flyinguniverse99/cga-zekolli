@@ -6,7 +6,7 @@ import { templateService } from '@/libs/services/template-service';
 import { type LegalTemplate } from '@/libs/models/template';
 import { toast } from "@/components/ui/toast"
 
-export function useTemplates() {
+export function useTemplates({ initializeDefaults = false } = {}) {
   const { db } = useSupabase();
   const [templates, setTemplates] = useState<LegalTemplate[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -16,7 +16,7 @@ export function useTemplates() {
     if (!db) return;
     setIsLoading(true);
     try {
-      const fetchedTemplates = await templateService.getTemplates(db);
+      const fetchedTemplates = await templateService.getTemplates(db, initializeDefaults);
       setTemplates(fetchedTemplates);
       setError(null);
     } catch (err) {
@@ -24,13 +24,13 @@ export function useTemplates() {
       setError(errorMessage);
       toast({
         title: "Error",
-        description: "Failed to fetch templates.",
+        description: errorMessage,
         variant: "destructive"
       });
     } finally {
       setIsLoading(false);
     }
-  }, [db, toast]);
+  }, [db, initializeDefaults]);
 
   useEffect(() => {
     fetchTemplates();
@@ -48,7 +48,7 @@ export function useTemplates() {
     } catch (err) {
       toast({
         title: "Error",
-        description: "Failed to create template.",
+        description: err instanceof Error ? err.message : "An unknown error occurred",
         variant: "destructive"
       });
     }
@@ -66,7 +66,7 @@ export function useTemplates() {
     } catch (err) {
       toast({
         title: "Error",
-        description: "Failed to update template.",
+        description: err instanceof Error ? err.message : "An unknown error occurred",
         variant: "destructive"
       });
     }
@@ -84,7 +84,7 @@ export function useTemplates() {
     } catch (err) {
       toast({
         title: "Error",
-        description: "Failed to delete template.",
+        description: err instanceof Error ? err.message : "An unknown error occurred",
         variant: "destructive"
       });
     }

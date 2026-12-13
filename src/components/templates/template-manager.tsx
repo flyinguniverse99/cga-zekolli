@@ -95,7 +95,8 @@ function TemplateForm({
 }
 
 export function TemplateManager() {
-  const { templates, isLoading, error, addTemplate, updateTemplate, deleteTemplate, refetch } = useTemplates();
+  const { templates, isLoading, error, addTemplate, updateTemplate, deleteTemplate, refetch } =
+    useTemplates({ initializeDefaults: true });
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<LegalTemplate | null>(null);
 

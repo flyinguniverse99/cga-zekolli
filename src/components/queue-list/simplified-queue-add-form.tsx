@@ -52,7 +52,7 @@ interface SimplifiedQueueAddFormProps {
     notes?: string,
     hasOwnerResponse?: boolean,
   ) => Promise<boolean>
-  onBulkAdd: (reviews: Review[], reporterEmail: string, profileId?: string, price?: number) => Promise<void>
+  onBulkAdd: (reviews: Review[], reporterEmail: string, profileId?: string, price?: number) => Promise<string[]>
   reporter: string
   setReporter: (reporter: string) => void
   selectedProfile: string
@@ -115,7 +115,7 @@ export function SimplifiedQueueAddForm({
         "goo.gl",
       ]
       const isValidLink = validPatterns.some((pattern) => link.includes(pattern))
-      if (!link || !isValidLink || isFetchingPreviews.has(link)) return
+      if (!link || !isValidLink || isFetchingPreviews.has(link)) return false
 
       setIsFetchingPreviews((prev) => new Set(prev).add(link))
       setPreviewErrors((prev) => {
@@ -143,6 +143,7 @@ export function SimplifiedQueueAddForm({
             ...prev,
             [link]: result.review,
           }))
+          return true
         } else {
           throw new Error(result.message || "Failed to fetch preview")
         }
@@ -150,8 +151,9 @@ export function SimplifiedQueueAddForm({
         console.error("Error fetching review preview:", error)
         setPreviewErrors((prev) => ({
           ...prev,
-          [link]: "Failed to fetch preview. Please check the link.",
+          [link]: error instanceof Error ? error.message : "Failed to fetch review preview.",
         }))
+        return false
       } finally {
         setIsFetchingPreviews((prev) => {
           const newSet = new Set(prev)
@@ -274,11 +276,13 @@ export function SimplifiedQueueAddForm({
     setLinkPreviewProgress(0)
 
     try {
+      let successCount = 0
       for (let i = 0; i < validLinks.length; i++) {
         const link = validLinks[i]
 
         // Skip if already previewed
         if (reviewPreviews[link]) {
+          successCount++
           setLinkPreviewProgress(((i + 1) / validLinks.length) * 100)
           continue
         }
@@ -287,7 +291,9 @@ export function SimplifiedQueueAddForm({
         setLinkPreviewProgress((i / validLinks.length) * 100)
 
         // Fetch preview for this link
-        await fetchReviewPreview(link, reviewLinks.indexOf(link))
+        if (await fetchReviewPreview(link, reviewLinks.indexOf(link))) {
+          successCount++
+        }
 
         // Small delay between requests to avoid overwhelming the server
         if (i < validLinks.length - 1) {
@@ -298,8 +304,9 @@ export function SimplifiedQueueAddForm({
       setLinkPreviewProgress(100)
 
       toast({
-        title: "Preview Complete",
-        description: `Successfully previewed ${validLinks.length} review links`,
+        title: successCount === validLinks.length ? "Preview Complete" : "Preview Incomplete",
+        description: `Fetched ${successCount} of ${validLinks.length} reviews. Check the warning icons for details.`,
+        variant: successCount === validLinks.length ? "default" : "destructive",
       })
     } catch (error) {
       console.error("Error previewing links:", error)
@@ -422,6 +429,8 @@ export function SimplifiedQueueAddForm({
 
       let successCount = 0
       let errorCount = 0
+      const successfulScrapedLinks = new Set<string>()
+      const successfulManualLinks = new Set<string>()
 
       const existingLinks = new Set(queueItems.map((item) => item.reviewLink))
       let uniqueScrapedReviews: Review[] = []
@@ -432,9 +441,18 @@ export function SimplifiedQueueAddForm({
           new Map(scrapedReviews.map((r) => [r.reviewUrl, r])).values(),
         ).filter((r) => !existingLinks.has(r.reviewUrl))
         try {
-          await onBulkAdd(uniqueScrapedReviews, reporterEmail, selectedProfile || undefined, price)
-          successCount += uniqueScrapedReviews.length
-          uniqueScrapedReviews.forEach((r) => existingLinks.add(r.reviewUrl))
+          const addedLinks = await onBulkAdd(
+            uniqueScrapedReviews,
+            reporterEmail,
+            selectedProfile || undefined,
+            price,
+          )
+          addedLinks.forEach((link) => {
+            successCount++
+            successfulScrapedLinks.add(link)
+            existingLinks.add(link)
+          })
+          errorCount += uniqueScrapedReviews.length - addedLinks.length
         } catch (error) {
           console.error("Error with bulk add:", error)
           errorCount += uniqueScrapedReviews.length
@@ -465,7 +483,7 @@ export function SimplifiedQueueAddForm({
 
         const preview = reviewPreviews[link]
         try {
-          await onAdd(
+          const added = await onAdd(
             link,
             price,
             reporterEmail,
@@ -475,8 +493,13 @@ export function SimplifiedQueueAddForm({
             undefined,
             preview?.hasOwnerResponse || false,
           )
-          successCount++
-          existingLinks.add(link)
+          if (added) {
+            successCount++
+            successfulManualLinks.add(link)
+            existingLinks.add(link)
+          } else {
+            errorCount++
+          }
         } catch (error) {
           console.error("Error adding individual review:", error)
           errorCount++
@@ -485,11 +508,23 @@ export function SimplifiedQueueAddForm({
 
       // Reset form only if some items were successful
       if (successCount > 0) {
-        setReviewLinks([""])
-        setScrapeCount(0)
-        setScrapedReviews([])
-        setReviewPreviews({})
-        setPreviewErrors({})
+        const remainingManualLinks = uniqueLinks.filter((link) => !successfulManualLinks.has(link))
+        const remainingScrapedReviews = uniqueScrapedReviews.filter(
+          (review) => !successfulScrapedLinks.has(review.reviewUrl),
+        )
+        setReviewLinks(remainingManualLinks.length > 0 ? remainingManualLinks : [""])
+        setScrapeCount(remainingScrapedReviews.length > 0 ? scrapeCount : 0)
+        setScrapedReviews(remainingScrapedReviews)
+        setReviewPreviews((prev) =>
+          Object.fromEntries(
+            Object.entries(prev).filter(([link]) => !successfulManualLinks.has(link)),
+          ),
+        )
+        setPreviewErrors((prev) =>
+          Object.fromEntries(
+            Object.entries(prev).filter(([link]) => !successfulManualLinks.has(link)),
+          ),
+        )
         toast({
           title: "Import Complete",
           description: `Successfully imported ${successCount} reviews${errorCount > 0 ? `. ${errorCount} failed.` : ""}`,
@@ -680,6 +715,8 @@ export function SimplifiedQueueAddForm({
                 variant="outline"
                 onClick={handleScrapePreview}
                 disabled={!canBulkPreview()}
+                aria-label="Preview scraped reviews"
+                title="Preview scraped reviews"
                 className="bg-slate-700/50 border-slate-600/50 text-slate-300 hover:bg-slate-600/50"
               >
                 {isScrapingPreview ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}
@@ -707,6 +744,10 @@ export function SimplifiedQueueAddForm({
 
         {/* Manual Review Links */}
         <div className="space-y-4">
+          <p className="text-xs text-slate-500">
+            To load review comments, set the scrape count above and preview, or paste review links and click Preview Links.
+            Comments appear after a preview succeeds.
+          </p>
           <div className="flex items-center justify-between">
             <Label className="text-slate-300 flex items-center gap-2">
               <LinkIcon className="h-4 w-4" />

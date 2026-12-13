@@ -183,12 +183,17 @@ export async function updateTrackingId(
   trackingId: string,
   region: string,
 ): Promise<void> {
-  const { error } = await db
+  const { data, error } = await db
     .from("reviewRemovalRequests")
     .update({ trackingId })
     .eq("id", requestId)
-    .eq("region", region);
+    .eq("region", region)
+    .select("id")
+    .maybeSingle();
   throwOnError(error);
+  if (!data) {
+    throw new Error("Tracking ID was not saved: the request was not found in this region.");
+  }
 }
 
 export async function updateReviewLink(

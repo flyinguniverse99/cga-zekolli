@@ -212,6 +212,9 @@ const page = await browser.newPage()
       return { success: true, message: "Tracking ID updated successfully" };
     } catch (error) {
       console.error("Error updating tracking ID:", error);
-      return { success: false, message: "Failed to update tracking ID" };
+      return {
+        success: false,
+        message: error instanceof Error ? error.message : "Failed to update tracking ID",
+      };
     }
   }

@@ -61,6 +61,12 @@ Puppeteer uses the bundled Chromium on Linux. On Windows, it detects a standard 
 
 For Vercel, select Node.js 22.x and add the environment variables above in the project's Environment Variables settings. Keep `SUPABASE_SERVICE_ROLE_KEY` and `OPENAI_API_KEY` server-only.
 
+## Queue review comments
+
+On the Queue page, select a profile. To scrape comments in bulk, set **Number of Reviews to Scrape** above `0` and click the adjacent preview button. For individual Google review links, paste the links and click **Preview Links**. Comments are shown only after a preview succeeds; the warning icon on a link exposes the scraping error. A scrape count of `0` skips bulk scraping.
+
+Tracking IDs are edited from History and can only be saved by an administrator.
+
 ## Notes
 
 - Both regional app areas use the same Supabase Auth account; region-specific business records remain separated by RLS.

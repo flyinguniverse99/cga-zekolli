@@ -52,6 +52,7 @@ export function RequestHistoryTable({
   ...props
 }: RequestHistoryTableProps) {
   const isReporter = userRole === 'reporter';
+  const canEditTrackingId = userRole === "admin";
 
   const isGeneratingDisabled = useMemo(() => {
     if (selectedItems.size === 0) return true
@@ -142,7 +143,7 @@ export function RequestHistoryTable({
             <TableHead>Profile & Reviewer</TableHead>
             <TableHead>Contact Info</TableHead>
             <TableHead>Status</TableHead>
-            {!isReporter && <TableHead>Tracking ID</TableHead>}
+            {canEditTrackingId && <TableHead>Tracking ID</TableHead>}
             <TableHead>Submitted At</TableHead>
             <TableHead>Reporter</TableHead>
             <TableHead className="text-right">Price</TableHead>

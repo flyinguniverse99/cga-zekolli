@@ -4,7 +4,10 @@ import { type LegalTemplate, DEFAULT_TEMPLATES } from "../models/template";
 const TEMPLATES_TABLE = "templates";
 
 export const templateService = {
-  async getTemplates(db: SupabaseClient): Promise<LegalTemplate[]> {
+  async getTemplates(
+    db: SupabaseClient,
+    initializeDefaults = false,
+  ): Promise<LegalTemplate[]> {
     const { data, error } = await db
       .from(TEMPLATES_TABLE)
       .select("id, name, content, description, country, isDefault");
@@ -12,6 +15,8 @@ export const templateService = {
     if (error) throw new Error(`Error fetching templates: ${error.message}`);
 
     if (!data?.length) {
+      if (!initializeDefaults) return DEFAULT_TEMPLATES;
+
       await this.initializeDefaultTemplates(db);
       const { data: initializedTemplates, error: initializedError } = await db
         .from(TEMPLATES_TABLE)

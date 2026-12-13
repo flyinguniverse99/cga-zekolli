@@ -5,7 +5,8 @@ import { toast } from "@/components/ui/toast"
 import { submitReviewRemoval, checkReviewStatus } from "@/app/api/review-removal/action"
 import { useRequestHistory } from "@/hooks/use-request-history"
 import type { ReviewRequest } from "@/hooks/use-request-history"
-import { setReviewRequestInvoiceId, updateTrackingId, updateReviewLink } from "@/libs/supabase/data"
+import { updateTrackingIdAction } from "@/app/api/review-removal/action"
+import { setReviewRequestInvoiceId, updateReviewLink } from "@/libs/supabase/data"
 import { useGoogleProfiles } from "@/hooks/use-google-profiles"
 import { useDebounce } from "@/hooks/use-debounce"
 import { type LegalTemplate } from "@/libs/models/template"
@@ -285,7 +286,18 @@ export function RequestHistory({
 
   const handleUpdateTrackingId = async (requestId: string, trackingId: string) => {
     try {
-      await updateTrackingId(db, requestId, trackingId, region);
+      const { data, error } = await db.auth.getSession();
+      if (error) throw error;
+      if (!data.session?.access_token) throw new Error("Please sign in again before saving the tracking ID.");
+
+      const result = await updateTrackingIdAction(
+        requestId,
+        trackingId,
+        region,
+        data.session.access_token,
+      );
+      if (!result.success) throw new Error(result.message);
+
       updateSingleRequest(requestId, { trackingId });
       toast({
         title: "Tracking ID Updated",
@@ -294,7 +306,7 @@ export function RequestHistory({
     } catch (error) {
       toast({
         title: "Update Failed",
-        description: "Could not update the tracking ID.",
+        description: error instanceof Error ? error.message : "Could not update the tracking ID.",
         variant: "destructive",
       });
     }
