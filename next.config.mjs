@@ -3,6 +3,7 @@ const nextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
+  serverExternalPackages: ["@sparticuz/chromium"],
   images: {
     unoptimized: true,
   },
