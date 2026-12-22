@@ -253,15 +253,20 @@ export function RequestHistory({
         if (!data.session?.access_token) throw new Error("Please sign in again before checking status.");
         const result = await checkReviewStatus(requestId, reviewLink, region, data.session.access_token)
         if (result.success) {
+          const status = result.status?.toLowerCase()
+          if (status !== "pending" && status !== "completed" && status !== "failed") {
+            throw new Error("Status check returned an invalid status.")
+          }
+
           updateSingleRequest(requestId, {
-            status: result.status as any,
+            status,
             lastChecked: new Date().toISOString(),
             // screenshotUrl: result.screenshotUrl || undefined,
           })
           toast({
             title: "Status Checked",
             description: result.message,
-            variant: result.status === "completed" ? "default" : "destructive",
+            variant: status === "completed" ? "default" : "destructive",
           })
         } else {
           toast({

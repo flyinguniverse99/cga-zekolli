@@ -33,7 +33,10 @@ export default async function RootLayout({
 
   return (
     <html lang="en" className="dark">
-      <body className={`${inter.className} bg-gray-950 text-gray-200`}>
+      <body
+        className={`${inter.className} bg-gray-950 text-gray-200`}
+        suppressHydrationWarning
+      >
         <div className="min-h-screen">
           <Suspense
             fallback={
