@@ -47,7 +47,9 @@ export function getSupabaseClient(region: string): SupabaseClient {
 export function getSupabaseAdminClient(region: string): SupabaseClient {
   assertRegion(region);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const serviceRoleKey =
+    process.env.SUPABASE_SECRET_KEY ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!url || !serviceRoleKey) {
     throw new Error("Supabase server configuration is missing.");
